@@ -1,0 +1,16 @@
+node_modules/
+server/node_modules/
+client/node_modules/
+server/.env
+client/.env
+dist/
+client/dist/
+.env
+*.log
+
+# Local SQLite dev database — regenerate with:
+#   cd server && npx prisma migrate dev && npm run seed
+server/prisma/*.db
+server/prisma/*.db-journal
+*.db-shm
+*.db-wal

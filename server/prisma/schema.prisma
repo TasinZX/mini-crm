@@ -1,0 +1,106 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Workspace {
+  id         String     @id @default(cuid())
+  name       String
+  createdAt  DateTime   @default(now())
+  members    User[]
+  contacts   Contact[]
+  activities Activity[]
+  tasks      Task[]
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         String    @default("MEMBER") // OWNER | ADMIN | MEMBER
+  timezone     String    @default("Asia/Dhaka")
+  createdAt    DateTime  @default(now())
+
+  workspaceId  String
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  activities       Activity[]
+  assignedContacts Contact[]  @relation("ContactAssignee")
+  assignedTasks    Task[]     @relation("TaskAssignee")
+  createdTasks     Task[]     @relation("TaskCreator")
+
+  @@index([workspaceId])
+}
+
+model Contact {
+  id              String    @id @default(cuid())
+  workspaceId     String
+  workspace       Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  assignedToId    String?
+  assignedTo      User?     @relation("ContactAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  name            String
+  phone           String?
+  email           String?
+  businessName    String?
+  status          String    @default("NEW")
+  tags            String    @default("[]")
+  dealValue       Float?
+  source          String?
+  lastContactedAt DateTime?
+  nextFollowupAt  DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  activities      Activity[]
+  tasks           Task[]
+
+  @@index([workspaceId])
+  @@index([assignedToId])
+  @@index([status])
+}
+
+model Activity {
+  id          String    @id @default(cuid())
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contactId   String?
+  contact     Contact?  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  type        String
+  description String
+  createdAt   DateTime  @default(now())
+
+  @@index([workspaceId])
+  @@index([contactId])
+}
+
+model Task {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  contactId    String?
+  contact      Contact?  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  assignedToId String?
+  assignedTo   User?     @relation("TaskAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdById  String?
+  createdBy    User?     @relation("TaskCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  title        String
+  dueAt        DateTime?
+  priority     String    @default("MEDIUM") // LOW | MEDIUM | HIGH
+  completed    Boolean   @default(false)
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([workspaceId])
+  @@index([contactId])
+  @@index([assignedToId])
+  @@index([dueAt])
+}
